@@ -1,0 +1,34 @@
+name: Build Windows EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install pyinstaller openpyxl Pillow
+
+      - name: Build EXE with PyInstaller
+        run: |
+          pyinstaller --onedir --windowed --name "Ordner-Scanner" --add-data "logo.png;." ordner_scanner.py
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ordner-Scanner-Windows
+          path: dist/Ordner-Scanner/
+          retention-days: 90
