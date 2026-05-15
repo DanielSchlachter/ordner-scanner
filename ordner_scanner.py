@@ -175,7 +175,7 @@ class OrdnerScannerApp:
         self.root.resizable(False, False)
 
         window_width = 520
-        window_height = 540
+        window_height = 620
         screen_w = root.winfo_screenwidth()
         screen_h = root.winfo_screenheight()
         x = (screen_w - window_width) // 2
@@ -183,6 +183,7 @@ class OrdnerScannerApp:
         self.root.geometry(f"{window_width}x{window_height}+{x}+{y}")
 
         self.selected_folder = None
+        self.output_folder = None
         self.logo_image = None
 
         self.build_ui()
@@ -225,6 +226,21 @@ class OrdnerScannerApp:
             command=self.select_folder
         )
         self.select_btn.pack(fill='x', ipady=2)
+
+        self.output_btn = tk.Button(
+            btn_frame, text="💾  Speicherort auswählen", font=("Helvetica", 12, "bold"),
+            fg=DARK, bg=LIME, activebackground="#D4EE26", activeforeground=DARK,
+            relief='flat', padx=20, pady=10, cursor="hand2",
+            command=self.select_output
+        )
+        self.output_btn.pack(fill='x', ipady=2, pady=(8, 0))
+
+        self.output_label = tk.Label(
+            main_frame, text="Speicherort: Desktop",
+            font=("Helvetica", 10), fg=LIGHT_GRAY, bg="#1E2D36",
+            anchor='w', padx=12, pady=10, relief='flat'
+        )
+        self.output_label.pack(fill='x', pady=(5, 0))
 
         self.scan_btn = tk.Button(
             btn_frame, text="Scannen & Excel erstellen", font=("Helvetica", 12, "bold"),
@@ -304,6 +320,15 @@ class OrdnerScannerApp:
             self.scan_btn.config(state='normal')
             self.status_label.config(text="")
 
+    def select_output(self):
+        folder = filedialog.askdirectory(title="Speicherort auswählen")
+        if folder:
+            self.output_folder = folder
+            display_name = folder
+            if len(display_name) > 45:
+                display_name = "..." + display_name[-42:]
+            self.output_label.config(text=f"💾  {display_name}", fg=OFF_WHITE)
+
     def run_scan(self):
         if not self.selected_folder:
             return
@@ -325,23 +350,26 @@ class OrdnerScannerApp:
         if not safe_name:
             safe_name = "Dateiuebersicht"
 
-        desktop = os.path.join(os.path.expanduser("~"), "Desktop")
-        if not os.path.exists(desktop):
-            desktop = os.path.expanduser("~")
+        if self.output_folder:
+            save_dir = self.output_folder
+        else:
+            save_dir = os.path.join(os.path.expanduser("~"), "Desktop")
+            if not os.path.exists(save_dir):
+                save_dir = os.path.expanduser("~")
 
         output_filename = f"{safe_name}_Dateiübersicht.xlsx"
-        output_path = os.path.join(desktop, output_filename)
+        output_path = os.path.join(save_dir, output_filename)
 
         counter = 1
         while os.path.exists(output_path):
-            output_path = os.path.join(desktop, f"{safe_name}_Dateiübersicht_{counter}.xlsx")
+            output_path = os.path.join(save_dir, f"{safe_name}_Dateiübersicht_{counter}.xlsx")
             counter += 1
 
         try:
             create_excel(self.selected_folder, files, output_path)
             self.status_label.config(
                 text=f"✅ Fertig! {len(files)} Dateien erfasst.\n"
-                     f"Excel gespeichert auf dem Desktop:\n{os.path.basename(output_path)}",
+                     f"Excel gespeichert unter:\n{output_path}",
                 fg=LIME
             )
         except Exception as e:
